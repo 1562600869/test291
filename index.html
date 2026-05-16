@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>迷宫生成与寻路可视化工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .main-content {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .canvas-container {
+            flex: 1;
+            min-width: 500px;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        canvas {
+            display: block;
+            border: 3px solid #333;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .control-panel {
+            width: 320px;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .section {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .control-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        input[type="range"],
+        select {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        input[type="range"] {
+            padding: 0;
+        }
+
+        .value-display {
+            text-align: right;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 5px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .stats {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .stat-label {
+            color: #666;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .comparison-table th {
+            background: #667eea;
+            color: white;
+        }
+
+        .comparison-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            border: 1px solid #ccc;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #888;
+            margin-top: 10px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌀 迷宫生成与寻路可视化工具</h1>
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="mazeCanvas"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4CAF50;"></div>
+                        <span>起点</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f44336;"></div>
+                        <span>终点</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #fff3cd;"></div>
+                        <span>已探索</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffc107;"></div>
+                        <span>当前处理</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #9c27b0;"></div>
+                        <span>最终路径</span>
+                    </div>
+                </div>
+                <p class="hint">💡 提示：拖拽绿色/红色圆点可调整起点和终点位置</p>
+            </div>
+            
+            <div class="control-panel">
+                <div class="section">
+                    <h3>⚙️ 迷宫配置</h3>
+                    <div class="control-group">
+                        <label>迷宫大小: <span id="sizeValue" class="value-display">15×15</span></label>
+                        <input type="range" id="mazeSize" min="5" max="50" value="15">
+                    </div>
+                    <div class="control-group">
+                        <label>格子大小: <span id="cellValue" class="value-display">25px</span></label>
+                        <input type="range" id="cellSize" min="10" max="40" value="25">
+                    </div>
+                    <div class="control-group">
+                        <label>生成算法</label>
+                        <select id="generateAlgorithm">
+                            <option value="dfs">递归回溯法 (DFS)</option>
+                            <option value="prim">Prim算法</option>
+                        </select>
+                    </div>
+                    <button class="btn-primary" onclick="generateMaze()">🎲 生成迷宫</button>
+                </div>
+
+                <div class="section">
+                    <h3>🔍 寻路配置</h3>
+                    <div class="control-group">
+                        <label>寻路算法</label>
+                        <select id="pathAlgorithm">
+                            <option value="bfs">BFS (广度优先 - 最短路径)</option>
+                            <option value="dfs">DFS (深度优先)</option>
+                            <option value="astar">A* 算法</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>动画速度: <span id="speedValue" class="value-display">50ms</span></label>
+                        <input type="range" id="animationSpeed" min="1" max="200" value="50">
+                    </div>
+                    <button class="btn-success" onclick="startPathfinding()">🚀 开始寻路</button>
+                    <button class="btn-secondary" onclick="resetPath()">🔄 重置路径</button>
+                </div>
+
+                <div class="section">
+                    <h3>📊 算法对比</h3>
+                    <button class="btn-warning" onclick="runComparison()">⚡ 对比所有算法</button>
+                    <table class="comparison-table" id="comparisonTable">
+                        <thead>
+                            <tr>
+                                <th>算法</th>
+                                <th>探索格子</th>
+                                <th>路径长度</th>
+                                <th>耗时(ms)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <h3>📁 导出</h3>
+                    <button class="btn-secondary" onclick="exportPNG()">📷 导出为PNG</button>
+                </div>
+
+                <div class="section">
+                    <h3>📈 统计信息</h3>
+                    <div class="stats" id="stats">
+                        <div class="stat-item">
+                            <span class="stat-label">迷宫大小:</span>
+                            <span class="stat-value" id="statSize">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">生成算法:</span>
+                            <span class="stat-value" id="statGenAlgo">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">生成耗时:</span>
+                            <span class="stat-value" id="statGenTime">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">寻路算法:</span>
+                            <span class="stat-value" id="statPathAlgo">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">探索格子:</span>
+                            <span class="stat-value" id="statExplored">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">路径长度:</span>
+                            <span class="stat-value" id="statPathLen">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">寻路耗时:</span>
+                            <span class="stat-value" id="statPathTime">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MinHeap {
+            constructor() {
+                this.heap = [];
+            }
+            
+            push(node) {
+                this.heap.push(node);
+                this.bubbleUp(this.heap.length - 1);
+            }
+            
+            pop() {
+                if (this.heap.length === 0) return null;
+                if (this.heap.length === 1) return this.heap.pop();
+                
+                const min = this.heap[0];
+                this.heap[0] = this.heap.pop();
+                this.bubbleDown(0);
+                return min;
+            }
+            
+            peek() {
+                return this.heap.length === 0 ? null : this.heap[0];
+            }
+            
+            size() {
+                return this.heap.length;
+            }
+            
+            isEmpty() {
+                return this.heap.length === 0;
+            }
+            
+            bubbleUp(index) {
+                while (index > 0) {
+                    const parentIndex = Math.floor((index - 1) / 2);
+                    if (this.heap[index].f >= this.heap[parentIndex].f) break;
+                    
+                    [this.heap[index], this.heap[parentIndex]] = [this.heap[parentIndex], this.heap[index]];
+                    index = parentIndex;
+                }
+            }
+            
+            bubbleDown(index) {
+                const length = this.heap.length;
+                while (true) {
+                    let smallest = index;
+                    const leftChild = 2 * index + 1;
+                    const rightChild = 2 * index + 2;
+                    
+                    if (leftChild < length && this.heap[leftChild].f < this.heap[smallest].f) {
+                        smallest = leftChild;
+                    }
+                    if (rightChild < length && this.heap[rightChild].f < this.heap[smallest].f) {
+                        smallest = rightChild;
+                    }
+                    if (smallest === index) break;
+                    
+                    [this.heap[index], this.heap[smallest]] = [this.heap[smallest], this.heap[index]];
+                    index = smallest;
+                }
+            }
+        }
+
+        const canvas = document.getElementById('mazeCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let maze = [];
+        let mazeSize = 15;
+        let cellSize = 25;
+        let animationSpeed = 50;
+        
+        let start = { x: 0, y: 0 };
+        let end = { x: 0, y: 0 };
+        
+        let isGenerating = false;
+        let isPathfinding = false;
+        let isMultiPathfinding = false;
+        let animationId = null;
+        
+        let exploredCells = [];
+        let pathCells = [];
+        let currentCell = null;
+        
+        let multiAlgorithmData = {};
+        
+        let dragging = null;
+        
+        const WALL = 0;
+        const PATH = 1;
+        
+        function init() {
+            updateCanvasSize();
+            setupEventListeners();
+            generateMaze();
+        }
+        
+        function updateCanvasSize(forMultiAlgorithm = false) {
+            if (forMultiAlgorithm) {
+                canvas.width = mazeSize * cellSize * 3;
+                canvas.height = mazeSize * cellSize + 30;
+            } else {
+                canvas.width = mazeSize * cellSize;
+                canvas.height = mazeSize * cellSize;
+            }
+        }
+        
+        function setupEventListeners() {
+            document.getElementById('mazeSize').addEventListener('input', (e) => {
+                mazeSize = parseInt(e.target.value);
+                document.getElementById('sizeValue').textContent = `${mazeSize}×${mazeSize}`;
+            });
+            
+            document.getElementById('cellSize').addEventListener('input', (e) => {
+                cellSize = parseInt(e.target.value);
+                document.getElementById('cellValue').textContent = `${cellSize}px`;
+                updateCanvasSize();
+                if (maze.length > 0) draw();
+            });
+            
+            document.getElementById('animationSpeed').addEventListener('input', (e) => {
+                animationSpeed = parseInt(e.target.value);
+                document.getElementById('speedValue').textContent = `${animationSpeed}ms`;
+            });
+            
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            canvas.addEventListener('mouseup', handleMouseUp);
+            canvas.addEventListener('mouseleave', handleMouseUp);
+        }
+        
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: Math.floor((e.clientX - rect.left) / cellSize),
+                y: Math.floor((e.clientY - rect.top) / cellSize)
+            };
+        }
+        
+        function handleMouseDown(e) {
+            const pos = getMousePos(e);
+            if (pos.x === start.x && pos.y === start.y) {
+                dragging = 'start';
+            } else if (pos.x === end.x && pos.y === end.y) {
+                dragging = 'end';
+            }
+        }
+        
+        function handleMouseMove(e) {
+            if (!dragging) return;
+            const pos = getMousePos(e);
+            if (pos.x >= 0 && pos.x < mazeSize && pos.y >= 0 && pos.y < mazeSize) {
+                if (maze[pos.y] && maze[pos.y][pos.x] === PATH) {
+                    if (dragging === 'start' && !(pos.x === end.x && pos.y === end.y)) {
+                        start = { x: pos.x, y: pos.y };
+                        resetPath();
+                        draw();
+                    } else if (dragging === 'end' && !(pos.x === start.x && pos.y === start.y)) {
+                        end = { x: pos.x, y: pos.y };
+                        resetPath();
+                        draw();
+                    }
+                }
+            }
+        }
+        
+        function handleMouseUp() {
+            dragging = null;
+        }
+        
+        function generateMaze() {
+            if (isGenerating || isPathfinding || isMultiPathfinding) return;
+            
+            isGenerating = true;
+            resetPath();
+            updateCanvasSize(false);
+            
+            const algorithm = document.getElementById('generateAlgorithm').value;
+            const startTime = performance.now();
+            
+            document.getElementById('statGenAlgo').textContent = algorithm === 'dfs' ? '递归回溯法' : 'Prim算法';
+            document.getElementById('statSize').textContent = `${mazeSize}×${mazeSize}`;
+            
+            if (algorithm === 'dfs') {
+                generateMazeDFS(startTime);
+            } else {
+                generateMazePrim(startTime);
+            }
+        }
+        
+        function generateMazeDFS(startTime) {
+            maze = Array(mazeSize).fill().map(() => Array(mazeSize).fill(WALL));
+            const stack = [];
+            let x = 0, y = 0;
+            maze[y][x] = PATH;
+            stack.push({ x, y });
+            
+            start = { x: 0, y: 0 };
+            end = { x: mazeSize - 1, y: mazeSize - 1 };
+            
+            function step() {
+                if (stack.length === 0) {
+                    isGenerating = false;
+                    maze[end.y][end.x] = PATH;
+                    const endTime = performance.now();
+                    document.getElementById('statGenTime').textContent = `${(endTime - startTime).toFixed(2)}ms`;
+                    currentCell = null;
+                    draw();
+                    return;
+                }
+                
+                const current = stack[stack.length - 1];
+                currentCell = current;
+                const neighbors = getUnvisitedNeighbors(current.x, current.y);
+                
+                if (neighbors.length > 0) {
+                    const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+                    const midX = current.x + (next.x - current.x) / 2;
+                    const midY = current.y + (next.y - current.y) / 2;
+                    maze[midY][midX] = PATH;
+                    maze[next.y][next.x] = PATH;
+                    stack.push(next);
+                } else {
+                    stack.pop();
+                }
+                
+                draw();
+                setTimeout(step, animationSpeed / 2);
+            }
+            
+            step();
+        }
+        
+        function generateMazePrim(startTime) {
+            maze = Array(mazeSize).fill().map(() => Array(mazeSize).fill(WALL));
+            const walls = [];
+            
+            start = { x: 0, y: 0 };
+            end = { x: mazeSize - 1, y: mazeSize - 1 };
+            
+            maze[0][0] = PATH;
+            addWalls(0, 0, walls);
+            
+            function step() {
+                if (walls.length === 0) {
+                    isGenerating = false;
+                    ensurePathToEnd();
+                    maze[end.y][end.x] = PATH;
+                    const endTime = performance.now();
+                    document.getElementById('statGenTime').textContent = `${(endTime - startTime).toFixed(2)}ms`;
+                    currentCell = null;
+                    draw();
+                    return;
+                }
+                
+                const idx = Math.floor(Math.random() * walls.length);
+                const wall = walls[idx];
+                walls.splice(idx, 1);
+                
+                currentCell = { x: wall.x, y: wall.y };
+                
+                const pathCount = countPathNeighbors(wall.x, wall.y);
+                
+                if (pathCount === 1) {
+                    maze[wall.y][wall.x] = PATH;
+                    addWalls(wall.x, wall.y, walls);
+                }
+                
+                draw();
+                setTimeout(step, animationSpeed / 2);
+            }
+            
+            step();
+        }
+        
+        function ensurePathToEnd() {
+            let y = mazeSize - 1;
+            let x = mazeSize - 1;
+            while (maze[y][x] === WALL) {
+                maze[y][x] = PATH;
+                if (x > 0 && countPathNeighbors(x - 1, y) > 0) x--;
+                else if (y > 0) y--;
+                else if (x > 0) x--;
+                else break;
+            }
+        }
+        
+        function getUnvisitedNeighbors(x, y) {
+            const neighbors = [];
+            const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+            
+            for (const [dx, dy] of dirs) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && maze[ny][nx] === WALL) {
+                    neighbors.push({ x: nx, y: ny });
+                }
+            }
+            return neighbors;
+        }
+        
+        function addWalls(x, y, walls) {
+            const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+            for (const [dx, dy] of dirs) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && maze[ny][nx] === WALL) {
+                    walls.push({ x: nx, y: ny });
+                }
+            }
+        }
+        
+        function countPathNeighbors(x, y) {
+            let count = 0;
+            const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+            for (const [dx, dy] of dirs) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && maze[ny][nx] === PATH) {
+                    count++;
+                }
+            }
+            return count;
+        }
+        
+        function startPathfinding() {
+            if (isGenerating || isPathfinding || isMultiPathfinding) return;
+            
+            isPathfinding = true;
+            resetPath();
+            updateCanvasSize(false);
+            
+            const algorithm = document.getElementById('pathAlgorithm').value;
+            const startTime = performance.now();
+            
+            document.getElementById('statPathAlgo').textContent = algorithm.toUpperCase();
+            
+            if (algorithm === 'bfs') {
+                pathfindingBFS(startTime);
+            } else if (algorithm === 'dfs') {
+                pathfindingDFS(startTime);
+            } else {
+                pathfindingAStar(startTime);
+            }
+        }
+        
+        function pathfindingBFS(startTime) {
+            const queue = [{ x: start.x, y: start.y, path: [start] }];
+            const visited = new Set();
+            visited.add(`${start.x},${start.y}`);
+            exploredCells = [];
+            
+            function step() {
+                if (queue.length === 0) {
+                    isPathfinding = false;
+                    alert('未找到路径！');
+                    return;
+                }
+                
+                const current = queue.shift();
+                currentCell = current;
+                exploredCells.push({ x: current.x, y: current.y });
+                
+                if (current.x === end.x && current.y === end.y) {
+                    pathCells = current.path;
+                    isPathfinding = false;
+                    const endTime = performance.now();
+                    document.getElementById('statExplored').textContent = exploredCells.length;
+                    document.getElementById('statPathLen').textContent = pathCells.length;
+                    document.getElementById('statPathTime').textContent = `${(endTime - startTime).toFixed(2)}ms`;
+                    currentCell = null;
+                    draw();
+                    return;
+                }
+                
+                const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                for (const [dx, dy] of dirs) {
+                    const nx = current.x + dx;
+                    const ny = current.y + dy;
+                    const key = `${nx},${ny}`;
+                    
+                    if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                        maze[ny][nx] === PATH && !visited.has(key)) {
+                        visited.add(key);
+                        queue.push({ x: nx, y: ny, path: [...current.path, { x: nx, y: ny }] });
+                    }
+                }
+                
+                draw();
+                setTimeout(step, animationSpeed);
+            }
+            
+            step();
+        }
+        
+        function pathfindingDFS(startTime) {
+            const stack = [{ x: start.x, y: start.y, path: [start] }];
+            const visited = new Set();
+            visited.add(`${start.x},${start.y}`);
+            exploredCells = [];
+            
+            function step() {
+                if (stack.length === 0) {
+                    isPathfinding = false;
+                    alert('未找到路径！');
+                    return;
+                }
+                
+                const current = stack.pop();
+                currentCell = current;
+                exploredCells.push({ x: current.x, y: current.y });
+                
+                if (current.x === end.x && current.y === end.y) {
+                    pathCells = current.path;
+                    isPathfinding = false;
+                    const endTime = performance.now();
+                    document.getElementById('statExplored').textContent = exploredCells.length;
+                    document.getElementById('statPathLen').textContent = pathCells.length;
+                    document.getElementById('statPathTime').textContent = `${(endTime - startTime).toFixed(2)}ms`;
+                    currentCell = null;
+                    draw();
+                    return;
+                }
+                
+                const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                for (const [dx, dy] of dirs) {
+                    const nx = current.x + dx;
+                    const ny = current.y + dy;
+                    const key = `${nx},${ny}`;
+                    
+                    if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                        maze[ny][nx] === PATH && !visited.has(key)) {
+                        visited.add(key);
+                        stack.push({ x: nx, y: ny, path: [...current.path, { x: nx, y: ny }] });
+                    }
+                }
+                
+                draw();
+                setTimeout(step, animationSpeed);
+            }
+            
+            step();
+        }
+        
+        function pathfindingAStar(startTime) {
+            const openSet = new MinHeap();
+            openSet.push({ x: start.x, y: start.y, g: 0, h: heuristic(start, end), f: heuristic(start, end), path: [start] });
+            const closedSet = new Set();
+            const openSetMap = new Map();
+            exploredCells = [];
+            
+            function heuristic(a, b) {
+                return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+            }
+            
+            function step() {
+                if (openSet.isEmpty()) {
+                    isPathfinding = false;
+                    alert('未找到路径！');
+                    return;
+                }
+                
+                const current = openSet.pop();
+                openSetMap.delete(`${current.x},${current.y}`);
+                
+                currentCell = current;
+                exploredCells.push({ x: current.x, y: current.y });
+                closedSet.add(`${current.x},${current.y}`);
+                
+                if (current.x === end.x && current.y === end.y) {
+                    pathCells = current.path;
+                    isPathfinding = false;
+                    const endTime = performance.now();
+                    document.getElementById('statExplored').textContent = exploredCells.length;
+                    document.getElementById('statPathLen').textContent = pathCells.length;
+                    document.getElementById('statPathTime').textContent = `${(endTime - startTime).toFixed(2)}ms`;
+                    currentCell = null;
+                    draw();
+                    return;
+                }
+                
+                const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                for (const [dx, dy] of dirs) {
+                    const nx = current.x + dx;
+                    const ny = current.y + dy;
+                    const key = `${nx},${ny}`;
+                    
+                    if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                        maze[ny][nx] === PATH && !closedSet.has(key)) {
+                        
+                        const g = current.g + 1;
+                        const h = heuristic({ x: nx, y: ny }, end);
+                        const f = g + h;
+                        
+                        const existingKey = openSetMap.get(key);
+                        if (!existingKey) {
+                            const newNode = { x: nx, y: ny, g, h, f, path: [...current.path, { x: nx, y: ny }] };
+                            openSet.push(newNode);
+                            openSetMap.set(key, newNode);
+                        } else if (g < existingKey.g) {
+                            existingKey.g = g;
+                            existingKey.f = f;
+                            existingKey.path = [...current.path, { x: nx, y: ny }];
+                        }
+                    }
+                }
+                
+                draw();
+                setTimeout(step, animationSpeed);
+            }
+            
+            step();
+        }
+        
+        function resetPath() {
+            exploredCells = [];
+            pathCells = [];
+            currentCell = null;
+            document.getElementById('statExplored').textContent = '-';
+            document.getElementById('statPathLen').textContent = '-';
+            document.getElementById('statPathTime').textContent = '-';
+            draw();
+        }
+        
+        async function runComparison() {
+            if (isGenerating || isPathfinding || isMultiPathfinding) return;
+            
+            isMultiPathfinding = true;
+            updateCanvasSize(true);
+            
+            const algorithms = ['bfs', 'dfs', 'astar'];
+            const algorithmNames = { 'bfs': 'BFS', 'dfs': 'DFS', 'astar': 'A*' };
+            const results = [];
+            
+            multiAlgorithmData = {};
+            for (const algo of algorithms) {
+                multiAlgorithmData[algo] = {
+                    explored: [],
+                    path: [],
+                    current: null,
+                    done: false
+                };
+            }
+            
+            drawMultiAlgorithmStart();
+            
+            const dataStructures = initMultiAlgorithmDataStructures();
+            
+            const step = () => {
+                let allDone = true;
+                
+                for (let i = 0; i < algorithms.length; i++) {
+                    const algo = algorithms[i];
+                    if (!multiAlgorithmData[algo].done) {
+                        const result = stepAlgorithm(algo, dataStructures[algo]);
+                        if (result) {
+                            results.push(result);
+                            multiAlgorithmData[algo].done = true;
+                        } else {
+                            allDone = false;
+                        }
+                    }
+                }
+                
+                drawMultiAlgorithm(algorithmNames);
+                
+                if (!allDone) {
+                    setTimeout(step, animationSpeed);
+                } else {
+                    isMultiPathfinding = false;
+                    const tbody = document.getElementById('comparisonTable').querySelector('tbody');
+                    tbody.innerHTML = '';
+                    for (const r of results) {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${r.algo.toUpperCase()}</td>
+                            <td>${r.explored}</td>
+                            <td>${r.pathLen}</td>
+                            <td>${r.time.toFixed(2)}</td>
+                        `;
+                        tbody.appendChild(row);
+                    }
+                }
+            };
+            
+            step();
+        }
+        
+        function initMultiAlgorithmDataStructures() {
+            return {
+                'bfs': {
+                    queue: [{ x: start.x, y: start.y, path: [start] }],
+                    visited: new Set([`${start.x},${start.y}`]),
+                    startTime: performance.now()
+                },
+                'dfs': {
+                    stack: [{ x: start.x, y: start.y, path: [start] }],
+                    visited: new Set([`${start.x},${start.y}`]),
+                    startTime: performance.now()
+                },
+                'astar': {
+                    openSet: new MinHeap(),
+                    closedSet: new Set(),
+                    openSetMap: new Map(),
+                    startTime: performance.now(),
+                    heuristic: (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+                }
+            };
+        }
+        
+        function stepAlgorithm(algo, ds) {
+            if (algo === 'bfs') {
+                if (ds.queue.length === 0) return { algo, explored: multiAlgorithmData[algo].explored.length, pathLen: 0, time: performance.now() - ds.startTime };
+                
+                const current = ds.queue.shift();
+                multiAlgorithmData[algo].current = current;
+                multiAlgorithmData[algo].explored.push({ x: current.x, y: current.y });
+                
+                if (current.x === end.x && current.y === end.y) {
+                    multiAlgorithmData[algo].path = current.path;
+                    multiAlgorithmData[algo].current = null;
+                    return { algo, explored: multiAlgorithmData[algo].explored.length, pathLen: current.path.length, time: performance.now() - ds.startTime };
+                }
+                
+                const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                for (const [dx, dy] of dirs) {
+                    const nx = current.x + dx;
+                    const ny = current.y + dy;
+                    const key = `${nx},${ny}`;
+                    
+                    if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                        maze[ny][nx] === PATH && !ds.visited.has(key)) {
+                        ds.visited.add(key);
+                        ds.queue.push({ x: nx, y: ny, path: [...current.path, { x: nx, y: ny }] });
+                    }
+                }
+                return null;
+            } else if (algo === 'dfs') {
+                if (ds.stack.length === 0) return { algo, explored: multiAlgorithmData[algo].explored.length, pathLen: 0, time: performance.now() - ds.startTime };
+                
+                const current = ds.stack.pop();
+                multiAlgorithmData[algo].current = current;
+                multiAlgorithmData[algo].explored.push({ x: current.x, y: current.y });
+                
+                if (current.x === end.x && current.y === end.y) {
+                    multiAlgorithmData[algo].path = current.path;
+                    multiAlgorithmData[algo].current = null;
+                    return { algo, explored: multiAlgorithmData[algo].explored.length, pathLen: current.path.length, time: performance.now() - ds.startTime };
+                }
+                
+                const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                for (const [dx, dy] of dirs) {
+                    const nx = current.x + dx;
+                    const ny = current.y + dy;
+                    const key = `${nx},${ny}`;
+                    
+                    if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                        maze[ny][nx] === PATH && !ds.visited.has(key)) {
+                        ds.visited.add(key);
+                        ds.stack.push({ x: nx, y: ny, path: [...current.path, { x: nx, y: ny }] });
+                    }
+                }
+                return null;
+            } else {
+                if (ds.openSet.isEmpty()) return { algo, explored: multiAlgorithmData[algo].explored.length, pathLen: 0, time: performance.now() - ds.startTime };
+                
+                const current = ds.openSet.pop();
+                ds.openSetMap.delete(`${current.x},${current.y}`);
+                
+                multiAlgorithmData[algo].current = current;
+                multiAlgorithmData[algo].explored.push({ x: current.x, y: current.y });
+                ds.closedSet.add(`${current.x},${current.y}`);
+                
+                if (current.x === end.x && current.y === end.y) {
+                    multiAlgorithmData[algo].path = current.path;
+                    multiAlgorithmData[algo].current = null;
+                    return { algo, explored: multiAlgorithmData[algo].explored.length, pathLen: current.path.length, time: performance.now() - ds.startTime };
+                }
+                
+                const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                for (const [dx, dy] of dirs) {
+                    const nx = current.x + dx;
+                    const ny = current.y + dy;
+                    const key = `${nx},${ny}`;
+                    
+                    if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                        maze[ny][nx] === PATH && !ds.closedSet.has(key)) {
+                        
+                        const g = current.g + 1;
+                        const h = ds.heuristic({ x: nx, y: ny }, end);
+                        const f = g + h;
+                        
+                        const existingKey = ds.openSetMap.get(key);
+                        if (!existingKey) {
+                            const newNode = { x: nx, y: ny, g, h, f, path: [...current.path, { x: nx, y: ny }] };
+                            ds.openSet.push(newNode);
+                            ds.openSetMap.set(key, newNode);
+                        } else if (g < existingKey.g) {
+                            existingKey.g = g;
+                            existingKey.f = f;
+                            existingKey.path = [...current.path, { x: nx, y: ny }];
+                        }
+                    }
+                }
+                return null;
+            }
+        }
+        
+        function drawMultiAlgorithmStart() {
+            ctx.fillStyle = '#f0f0f0';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        function drawMultiAlgorithm(algorithmNames) {
+            const algorithms = Object.keys(multiAlgorithmData);
+            const regionWidth = mazeSize * cellSize;
+            const regionHeight = mazeSize * cellSize;
+            
+            algorithms.forEach((algo, index) => {
+                const offsetX = index * regionWidth;
+                const offsetY = 30;
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(offsetX, offsetY, regionWidth, regionHeight);
+                
+                for (let y = 0; y < mazeSize; y++) {
+                    for (let x = 0; x < mazeSize; x++) {
+                        if (maze[y] && maze[y][x] === WALL) {
+                            ctx.fillStyle = '#1a1a2e';
+                        } else {
+                            ctx.fillStyle = '#ffffff';
+                        }
+                        ctx.fillRect(offsetX + x * cellSize, offsetY + y * cellSize, cellSize, cellSize);
+                    }
+                }
+                
+                const data = multiAlgorithmData[algo];
+                
+                for (const cell of data.explored) {
+                    ctx.fillStyle = '#fff3cd';
+                    ctx.fillRect(offsetX + cell.x * cellSize, offsetY + cell.y * cellSize, cellSize, cellSize);
+                }
+                
+                for (const cell of data.path) {
+                    ctx.fillStyle = '#9c27b0';
+                    ctx.fillRect(offsetX + cell.x * cellSize, offsetY + cell.y * cellSize, cellSize, cellSize);
+                }
+                
+                if (data.current) {
+                    ctx.fillStyle = '#ffc107';
+                    ctx.fillRect(offsetX + data.current.x * cellSize, offsetY + data.current.y * cellSize, cellSize, cellSize);
+                }
+                
+                ctx.fillStyle = '#4CAF50';
+                ctx.beginPath();
+                ctx.arc(offsetX + start.x * cellSize + cellSize / 2, offsetY + start.y * cellSize + cellSize / 2, cellSize / 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#f44336';
+                ctx.beginPath();
+                ctx.arc(offsetX + end.x * cellSize + cellSize / 2, offsetY + end.y * cellSize + cellSize / 2, cellSize / 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(algorithmNames[algo], offsetX + regionWidth / 2, 20);
+            });
+        }
+        
+        function runAlgorithmSilent(algorithm) {
+            return new Promise((resolve) => {
+                const startTime = performance.now();
+                let explored = 0;
+                let pathLen = 0;
+                
+                if (algorithm === 'bfs') {
+                    const queue = [{ x: start.x, y: start.y, path: [start] }];
+                    const visited = new Set();
+                    visited.add(`${start.x},${start.y}`);
+                    
+                    while (queue.length > 0) {
+                        const current = queue.shift();
+                        explored++;
+                        
+                        if (current.x === end.x && current.y === end.y) {
+                            pathLen = current.path.length;
+                            break;
+                        }
+                        
+                        const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                        for (const [dx, dy] of dirs) {
+                            const nx = current.x + dx;
+                            const ny = current.y + dy;
+                            const key = `${nx},${ny}`;
+                            
+                            if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                                maze[ny][nx] === PATH && !visited.has(key)) {
+                                visited.add(key);
+                                queue.push({ x: nx, y: ny, path: [...current.path, { x: nx, y: ny }] });
+                            }
+                        }
+                    }
+                } else if (algorithm === 'dfs') {
+                    const stack = [{ x: start.x, y: start.y, path: [start] }];
+                    const visited = new Set();
+                    visited.add(`${start.x},${start.y}`);
+                    
+                    while (stack.length > 0) {
+                        const current = stack.pop();
+                        explored++;
+                        
+                        if (current.x === end.x && current.y === end.y) {
+                            pathLen = current.path.length;
+                            break;
+                        }
+                        
+                        const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                        for (const [dx, dy] of dirs) {
+                            const nx = current.x + dx;
+                            const ny = current.y + dy;
+                            const key = `${nx},${ny}`;
+                            
+                            if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                                maze[ny][nx] === PATH && !visited.has(key)) {
+                                visited.add(key);
+                                stack.push({ x: nx, y: ny, path: [...current.path, { x: nx, y: ny }] });
+                            }
+                        }
+                    }
+                } else {
+                    function heuristic(a, b) {
+                        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+                    }
+                    
+                    const openSet = new MinHeap();
+                    openSet.push({ x: start.x, y: start.y, g: 0, h: heuristic(start, end), f: heuristic(start, end), path: [start] });
+                    const closedSet = new Set();
+                    const openSetMap = new Map();
+                    
+                    while (!openSet.isEmpty()) {
+                        const current = openSet.pop();
+                        openSetMap.delete(`${current.x},${current.y}`);
+                        explored++;
+                        closedSet.add(`${current.x},${current.y}`);
+                        
+                        if (current.x === end.x && current.y === end.y) {
+                            pathLen = current.path.length;
+                            break;
+                        }
+                        
+                        const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                        for (const [dx, dy] of dirs) {
+                            const nx = current.x + dx;
+                            const ny = current.y + dy;
+                            const key = `${nx},${ny}`;
+                            
+                            if (nx >= 0 && nx < mazeSize && ny >= 0 && ny < mazeSize && 
+                                maze[ny][nx] === PATH && !closedSet.has(key)) {
+                                
+                                const g = current.g + 1;
+                                const h = heuristic({ x: nx, y: ny }, end);
+                                const f = g + h;
+                                
+                                const existing = openSetMap.get(key);
+                                if (!existing) {
+                                    const newNode = { x: nx, y: ny, g, h, f, path: [...current.path, { x: nx, y: ny }] };
+                                    openSet.push(newNode);
+                                    openSetMap.set(key, newNode);
+                                } else if (g < existing.g) {
+                                    existing.g = g;
+                                    existing.f = f;
+                                    existing.path = [...current.path, { x: nx, y: ny }];
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                const endTime = performance.now();
+                resolve({ explored, pathLen, time: endTime - startTime });
+            });
+        }
+        
+        function exportPNG() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = canvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            tempCtx.fillStyle = '#ffffff';
+            tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+            
+            for (let y = 0; y < mazeSize; y++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    if (maze[y] && maze[y][x] === WALL) {
+                        tempCtx.fillStyle = '#1a1a2e';
+                    } else {
+                        tempCtx.fillStyle = '#ffffff';
+                    }
+                    tempCtx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                }
+            }
+            
+            for (const cell of exploredCells) {
+                tempCtx.fillStyle = '#fff3cd';
+                tempCtx.fillRect(cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
+            }
+            
+            for (const cell of pathCells) {
+                tempCtx.fillStyle = '#9c27b0';
+                tempCtx.fillRect(cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
+            }
+            
+            tempCtx.fillStyle = '#4CAF50';
+            tempCtx.beginPath();
+            tempCtx.arc(start.x * cellSize + cellSize / 2, start.y * cellSize + cellSize / 2, cellSize / 3, 0, Math.PI * 2);
+            tempCtx.fill();
+            
+            tempCtx.fillStyle = '#f44336';
+            tempCtx.beginPath();
+            tempCtx.arc(end.x * cellSize + cellSize / 2, end.y * cellSize + cellSize / 2, cellSize / 3, 0, Math.PI * 2);
+            tempCtx.fill();
+            
+            const link = document.createElement('a');
+            link.download = `maze_${mazeSize}x${mazeSize}.png`;
+            link.href = tempCanvas.toDataURL('image/png');
+            link.click();
+        }
+        
+        function draw() {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let y = 0; y < mazeSize; y++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    if (maze[y] && maze[y][x] === WALL) {
+                        ctx.fillStyle = '#1a1a2e';
+                    } else {
+                        ctx.fillStyle = '#ffffff';
+                    }
+                    ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                }
+            }
+            
+            for (const cell of exploredCells) {
+                ctx.fillStyle = '#fff3cd';
+                ctx.fillRect(cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
+            }
+            
+            for (const cell of pathCells) {
+                ctx.fillStyle = '#9c27b0';
+                ctx.fillRect(cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
+            }
+            
+            if (currentCell) {
+                ctx.fillStyle = '#ffc107';
+                ctx.fillRect(currentCell.x * cellSize, currentCell.y * cellSize, cellSize, cellSize);
+            }
+            
+            ctx.fillStyle = '#4CAF50';
+            ctx.beginPath();
+            ctx.arc(start.x * cellSize + cellSize / 2, start.y * cellSize + cellSize / 2, cellSize / 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#f44336';
+            ctx.beginPath();
+            ctx.arc(end.x * cellSize + cellSize / 2, end.y * cellSize + cellSize / 2, cellSize / 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        init();
+    </script>
+</body>
+</html>
